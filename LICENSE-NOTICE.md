@@ -15,8 +15,7 @@ Verifications effectuees le 18 decembre 2026 sur toutes les sources disponibles 
 d'auteur s'applique par defaut : **tous droits reserves** aux auteurs.
 
 Auteurs credites dans le README d'origine :
-Bilal Zineddine, Riadi Yahia, Sehlaoui Achraf, Senbati Nizar, Hamdani Yasmine
-(encadres par M. Hicham Benalla - projet du module A.O, MUBS).
+Bilal Zineddine, Riadi Yahia, Sehlaoui Achraf, Senbati Nizar, Hamdani Yasmine.
 
 Consequences pratiques :
 - Vous pouvez etudier, compiler et modifier le code pour un usage personnel / pedagogique.
