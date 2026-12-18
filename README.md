@@ -214,3 +214,7 @@ MOTO6809-rebuilt/
   README.md, README.ar.md  English / Arabic documentation
   LICENSE-NOTICE.md        license findings + attribution
 ```
+
+## Thank you
+
+Thank you to the original team — Bilal Zineddine ([@BilalZineddine](https://github.com/BilalZineddine)), Riadi Yahia ([@RDYAHYA](https://github.com/RDYAHYA)), Achraf Sehlaoui ([@SEHLAOUI-ACHRAF](https://github.com/SEHLAOUI-ACHRAF)), Nizar Senbati ([@NizarSenbati](https://github.com/NizarSenbati)), and Yasmine Hamdani ([@yasminehamdani1](https://github.com/yasminehamdani1)) — for your time and for your permission to publish this rebuilt version. You are credited in [CONTRIBUTORS.md](CONTRIBUTORS.md), and as promised this project is released under the MIT License (see [LICENSE](LICENSE)), with the permission details in [LICENSE-NOTICE.md](LICENSE-NOTICE.md).
