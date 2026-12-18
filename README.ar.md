@@ -2,7 +2,6 @@
 
 المشروع الأصلي: **MOTO6809**، محاكي لمعالج Motorola 6809 مكتوب بلغة Java Swing من إعداد
 بلال زين الدين، رياض يحيى، أشرف سحلاوي، نزار سنباتي، ياسمين حمداني
-(بإشراف السيد هشام بنعلة، وحدة A.O، جامعة MUBS).
 
 هذه نسخة مُعاد بناؤها وتعمل فعليًا من الكود المسترجع من Google Drive
 (`MOTO6809-main.zip`). الكود الأصلي يُترجم (compile) بنجاح مع JDK 21 (بترميز UTF-8)،
@@ -13,10 +12,7 @@
 
 ## الترخيص (License)
 
-لم يُعثر على أي ترخيص (لا في أرشيف Drive ولا في مستودعي GitHub
-`BilalZineddine/MOTO6809` و`SEHLAOUI-ACHRAF/Moto6809` بتاريخ 2026-12-18).
-راجع الملف `LICENSE-NOTICE.md` للتفاصيل: جميع الحقوق محفوظة للمؤلفين الأصليين؛
-الاستخدام الشخصي/التعليمي مسموح، لكن اطلب موافقتهم قبل النشر أو إعادة التوزيع.
+MIT — انظر `LICENSE`. منح إذن النشر كل من Yasmine Hamdani وNizar Senbati وAchraf Sehlaoui وRiadi Yahia (ديسمبر 2026). انظر `LICENSE-NOTICE.md` و`CONTRIBUTORS.md`.
 
 ## اللغات
 
@@ -34,7 +30,7 @@
 
 يتوفر ملفان تنفيذيان لنظام Windows x64 في المجلد `dist/`:
 
-- **`dist\MOTO6809-1.0.0.exe`** - ملف التثبيت (ملف واحد، 35 ميغابايت). تثبيت للمستخدم
+- **`dist\MOTO6809-1.0.1.exe`** - ملف التثبيت (ملف واحد، 35 ميغابايت). تثبيت للمستخدم
   الحالي دون الحاجة لصلاحيات المدير، ينشئ اختصارًا على سطح المكتب وفي قائمة ابدأ،
   ويثبّت في `%LOCALAPPDATA%\MOTO6809`. يدعم التثبيت الصامت بالمعامل `/quiet`.
   بُني باستخدام `jpackage` (JDK 21) وأداة WiX Toolset 3.14.
@@ -85,17 +81,29 @@ runtime\bin\javaw.exe -jar MOTO6809-rebuilt.jar
 
 - **التحميل والتخزين**: `LDA`, `LDB`, `LDD`, `LDX`, `LDY`, `LDS`, `LDU`, `STA`, `STB`, `STD`,
   `STX`, `STY`, `STS`, `STU`
-- **الحساب**: `ADDA`, `ADDB`, `ADDD`, `SUBA`, `SUBB`, `SUBD`, `CMPA`, `CMPB`, `CMPD`,
-  `CMPX`, `CMPY`, `CMPS`, `CMPU`, `MUL`, `ABX`, `NEG`/`NEGA`/`NEGB`
-- **المنطق**: `ANDA`, `ANDB`, `ORA`, `ORB`, `COM`/`COMA`/`COMB`, `ANDCC`, `ORCC`
-- **الإزاحة والدوران والزيادة والنقصان**: `ASL`/`LSL` (على A/B أو الذاكرة), `ASR`/`LSR`,
-  `ROL`, `ROR`, `INC`/`INCA`/`INCB`, `DEC`/`DECA`/`DECB`, `CLR`/`CLRA`/`CLRB`
-- **القفز والتفرع**: `JMP`, `JSR`, `BSR`, `RTS`, `RTI`, `BRA`, `BCC`, `BCS`, `BEQ`,
-  `BNE`, `BGE`, `BLT`, `BGT`, `BLE`, `BHI`, `BLS`, `BMI`, `BPL`, `BVC`, `BVS`
+- **الحساب**: `ADDA`, `ADDB`, `ADDD`, `ADCA`, `ADCB`, `SUBA`, `SUBB`, `SUBD`, `SBCA`,
+  `SBCB`, `DAA`, `CMPA`, `CMPB`, `CMPD`, `CMPX`, `CMPY`, `CMPS`, `CMPU`, `MUL`, `ABX`,
+  `NEG`/`NEGA`/`NEGB`
+- **المنطق**: `ANDA`, `ANDB`, `ORA`, `ORB`, `EORA`, `EORB`, `BITA`, `BITB`, `COM`/`COMA`/`COMB`,
+  `ANDCC`, `ORCC`
+- **الإزاحة والدوران والزيادة والنقصان والاختبار**: `ASL`/`LSL` (على A/B أو الذاكرة),
+  `ASR` (A/B أو الذاكرة), `LSR` (إزاحة منطقية على A/B أو الذاكرة), `ROL`, `ROR`,
+  `INC`/`INCA`/`INCB`, `DEC`/`DECA`/`DECB`, `CLR`/`CLRA`/`CLRB`, `TST`/`TSTA`/`TSTB`
+- **القفز والتفرع**: `JMP`, `JSR`, `BSR`, `RTS`, `RTI`, `BRA`, `BRN`, `BCC`/`BHS`,
+  `BCS`/`BLO`, `BEQ`, `BNE`, `BGE`, `BLT`, `BGT`, `BLE`, `BHI`, `BLS`, `BMI`, `BPL`,
+  `BVC`, `BVS`
 - **المكدس والسجلات**: `PSHS`, `PSHU`, `PULS`, `PULU` (قوائم مثل `A,B,X` و`DP` و`CC` و`PC`)،
   `TFR`, `EXG` (السجلات `A`, `B`, `D`, `X`, `Y`, `U`, `S`, `DP`, `CC`, `PC`)
 - **حساب العناوين**: `LEAX`, `LEAY`, `LEAS`, `LEAU`
-- **متفرقات**: `NOP`, `SWI`, `SEX`, `ORG $1400` (أو `ORG $B000` كاسم مستعار)، `END`
+- **متفرقات**: `NOP`, `SWI`, `SEX`, `CWAI #$xx` (عملية AND مع CC ثم توقف)، `END`
+- **تعليمات شبه (Pseudo)**: `ORG $1400` (أو `ORG $B000` كاسم مستعار)،
+  `EQU` ‏(`CONST EQU $0010`)، `DB` ‏(`DATA: DB $11,$22,"AB"`)، `END`
+
+هذه القائمة تطابق كامل قائمة التعليمات التي وفرها المؤلفون الأصليون
+(`instructions-6809_compress.pdf`). أضافت النسخة 1.0.1 التعليمات `ADCA/ADCB`،
+`SBCA/SBCB`، `BITA/BITB`، `EORA/EORB`، `DAA`، `CWAI`، `TST/TSTA/TSTB`،
+`BHS/BLO/BRN`، `DB`، `EQU`، وصححت `LSR` (إزاحة منطقية حقيقية برموزها الخاصة
+04/44/54/64/74).
 
 ### أنماط العنونة
 
@@ -165,14 +173,14 @@ Swing، وتُجمع على مرحلتين مع عناوين تسميات صحي
 test.bat
 ```
 
-- `test/swing/SimulatorTest.java`: 70 تحققًا (التحميل، أنماط العنونة، الرموز، الأعلام،
-  التفرعات الموقعة وغير الموقعة، المكدس، ‏JSR/RTS، النسخ، الأخطاء...).
-- `test/swing/ExamplesCheck.java`: يشغّل الأمثلة الخمسة ويتحقق من نتائجها.
+- `test/swing/SimulatorTest.java`: 107 تحققًا (التحميل، أنماط العنونة، الرموز، الأعلام،
+  التفرعات الموقعة وغير الموقعة، المكدس، ‏JSR/RTS، النسخ، ‏ADC/SBC/BIT/EOR/DAA/TST/CWAI/DB/EQU، الأخطاء...).
+- `test/swing/ExamplesCheck.java`: يشغّل الأمثلة الستة ويتحقق من نتائجها.
 - `test/swing/LocalizationTest.java`: يتحقق من ترجمات FR/EN/AR ورسائل الأخطاء المترجمة
   والتبديل بين اللغات في الواجهة واتجاه RTL للعربية.
 - `test/swing/GuiSmokeTest.java`: اختبار الواجهة (أزرار تشغيل/خطوة/جديد، حالات المحاكي، بناء القائمة).
 
-النتيجة الحالية: `Tests OK: 70  Echecs: 0`، `Examples OK: 5/5`، `Localization OK (FR/EN/AR)`،
+النتيجة الحالية: `Tests OK: 107  Echecs: 0`، `Examples OK: 6/6`، `Localization OK (FR/EN/AR)`،
 `GUI smoke test OK`.
 
 ## إعادة البناء
@@ -189,7 +197,7 @@ build.bat
 MOTO6809-rebuilt/
   MOTO6809-rebuilt.jar     التطبيق المُترجَم
   dist/
-    MOTO6809-1.0.0.exe     ملف تثبيت Windows (ملف واحد)
+    MOTO6809-1.0.1.exe     ملف تثبيت Windows (ملف واحد)
     MOTO6809/MOTO6809.exe  نسخة محمولة بمجلد .exe
   runtime/                 بيئة تشغيل Java 21 مصغّرة ومرفقة (46 ميغابايت)
   run.bat, build.bat, test.bat
@@ -197,7 +205,7 @@ MOTO6809-rebuilt/
                            Editeur.java, ArchitecteInterne.java, Programme.java,
                            RAM.java, ROM.java
   test/swing/              الاختبارات الآلية
-  examples/                5 برامج أمثلة
+  examples/                6 برامج أمثلة
   docs/                    تقارير PDF الأصلية
   resources/               الصور الأصلية
   README.md, README.ar.md  التوثيق بالإنجليزية والعربية

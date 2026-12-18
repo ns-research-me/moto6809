@@ -2,7 +2,6 @@
 
 Original project: **MOTO6809**, a Motorola 6809 microprocessor simulator in Java Swing
 by Bilal Zineddine, Riadi Yahia, Sehlaoui Achraf, Senbati Nizar, Hamdani Yasmine
-(supervised by Mr. Hicham Benalla, A.O module, MUBS).
 
 This is a working reconstruction of the code recovered from Google Drive
 (`MOTO6809-main.zip`). The original compiles with JDK 21 (UTF-8), but it fails
@@ -16,13 +15,14 @@ Arabic version of this document: [`README.ar.md`](README.ar.md)
 
 MIT — see `LICENSE`. Copyright © 2024 Bilal Zineddine, Riadi Yahia, Achraf Sehlaoui,
 Nizar Senbati, Yasmine Hamdani; rebuilt version © 2026 Nibal Sleem.
-Permission to publish was granted by Yasmine Hamdani, Nizar Senbati, and Achraf Sehlaoui
-(December 2026). See `LICENSE-NOTICE.md` and `CONTRIBUTORS.md`.
+Permission to publish was granted by Yasmine Hamdani, Nizar Senbati, Achraf Sehlaoui,
+and Riadi Yahia (December 2026). See `LICENSE-NOTICE.md` and `CONTRIBUTORS.md`.
 
-## Contributors
-Original authors: Bilal Zineddine, Riadi Yahia, Achraf Sehlaoui, Nizar Senbati,
-Yasmine Hamdani ([@yasminehamdani1](https://github.com/yasminehamdani1)).
-Rebuilt by Nibal Sleem.
+## Thank you
+
+Thank you to the original team — Bilal Zineddine, Riadi Yahia, Achraf Sehlaoui,
+Nizar Senbati, and Yasmine Hamdani — for their time and permission, and for the
+documents that helped complete the instruction set in v1.0.1.
 
 ## Languages / Langues / اللغات
 
@@ -40,7 +40,7 @@ All dialogs, status messages, error messages, window titles and table headers ar
 
 Two Windows x64 executables are provided in `dist/`:
 
-- **`dist\MOTO6809-1.0.0.exe`** - Windows installer (single file, 35 MB). Per-user
+- **`dist\MOTO6809-1.0.1.exe`** - Windows installer (single file, 35 MB). Per-user
   install (no administrator rights needed), creates a Start Menu folder and a Desktop
   shortcut, installs to `%LOCALAPPDATA%\MOTO6809`. Supports silent install with
   `/quiet`. Built with `jpackage` (JDK 21) and WiX Toolset 3.14.
@@ -93,17 +93,28 @@ case-insensitive.
 
 - **Load / store**: `LDA`, `LDB`, `LDD`, `LDX`, `LDY`, `LDS`, `LDU`, `STA`, `STB`, `STD`,
   `STX`, `STY`, `STS`, `STU`
-- **Arithmetic**: `ADDA`, `ADDB`, `ADDD`, `SUBA`, `SUBB`, `SUBD`, `CMPA`, `CMPB`, `CMPD`,
-  `CMPX`, `CMPY`, `CMPS`, `CMPU`, `MUL`, `ABX`, `NEG`/`NEGA`/`NEGB`
-- **Logic**: `ANDA`, `ANDB`, `ORA`, `ORB`, `COM`/`COMA`/`COMB`, `ANDCC`, `ORCC`
-- **Shifts / rotates / inc / dec**: `ASL`/`LSL` (A/B/memory), `ASR`/`LSR` (A/B/memory),
-  `ROL`, `ROR`, `INC`/`INCA`/`INCB`, `DEC`/`DECA`/`DECB`, `CLR`/`CLRA`/`CLRB`
-- **Jumps and branches**: `JMP`, `JSR`, `BSR`, `RTS`, `RTI`, `BRA`, `BCC`, `BCS`, `BEQ`,
-  `BNE`, `BGE`, `BLT`, `BGT`, `BLE`, `BHI`, `BLS`, `BMI`, `BPL`, `BVC`, `BVS`
+- **Arithmetic**: `ADDA`, `ADDB`, `ADDD`, `ADCA`, `ADCB`, `SUBA`, `SUBB`, `SUBD`, `SBCA`,
+  `SBCB`, `DAA`, `CMPA`, `CMPB`, `CMPD`, `CMPX`, `CMPY`, `CMPS`, `CMPU`, `MUL`, `ABX`,
+  `NEG`/`NEGA`/`NEGB`
+- **Logic**: `ANDA`, `ANDB`, `ORA`, `ORB`, `EORA`, `EORB`, `BITA`, `BITB`, `COM`/`COMA`/`COMB`,
+  `ANDCC`, `ORCC`
+- **Shifts / rotates / inc / dec / test**: `ASL`/`LSL` (A/B/memory), `ASR` (A/B/memory),
+  `LSR` (A/B/memory, logical), `ROL`, `ROR`, `INC`/`INCA`/`INCB`, `DEC`/`DECA`/`DECB`,
+  `CLR`/`CLRA`/`CLRB`, `TST`/`TSTA`/`TSTB`
+- **Jumps and branches**: `JMP`, `JSR`, `BSR`, `RTS`, `RTI`, `BRA`, `BRN`, `BCC`/`BHS`,
+  `BCS`/`BLO`, `BEQ`, `BNE`, `BGE`, `BLT`, `BGT`, `BLE`, `BHI`, `BLS`, `BMI`, `BPL`,
+  `BVC`, `BVS`
 - **Stack and registers**: `PSHS`, `PSHU`, `PULS`, `PULU` (lists `A,B,X...`, `DP`, `CC`, `PC`),
   `TFR`, `EXG` (registers `A`, `B`, `D`, `X`, `Y`, `U`, `S`, `DP`, `CC`, `PC`)
 - **Address arithmetic**: `LEAX`, `LEAY`, `LEAS`, `LEAU`
-- **Misc**: `NOP`, `SWI`, `SEX`, `ORG $1400` (or alias `ORG $B000`), `END`
+- **Misc**: `NOP`, `SWI`, `SEX`, `CWAI #$xx` (AND with CC then stop), `END`
+- **Pseudo-instructions**: `ORG $1400` (or alias `ORG $B000`), `EQU` (`CONST EQU $0010`),
+  `DB` (`DATA: DB $11,$22,"AB"`), `END`
+
+This matches the full instruction list supplied by the original authors
+(`instructions-6809_compress.pdf`). Version 1.0.1 added `ADCA/ADCB`, `SBCA/SBCB`,
+`BITA/BITB`, `EORA/EORB`, `DAA`, `CWAI`, `TST/TSTA/TSTB`, `BHS/BLO/BRN`, `DB`, `EQU`,
+and fixed `LSR` (now a true logical shift with its own opcodes 04/44/54/64/74).
 
 ### Addressing modes
 
@@ -175,15 +186,15 @@ the Swing display, assembles in two passes with correct label addresses, encodes
 test.bat
 ```
 
-- `test/swing/SimulatorTest.java`: 70 checks (loading, addressing modes, opcodes, flags,
-  signed/unsigned branches, stack, JSR/RTS, memcpy, errors...).
-- `test/swing/ExamplesCheck.java`: runs the 5 example programs and checks results.
+- `test/swing/SimulatorTest.java`: 107 checks (loading, addressing modes, opcodes, flags,
+  signed/unsigned branches, stack, JSR/RTS, memcpy, ADC/SBC/BIT/EOR/DAA/TST/CWAI/DB/EQU, errors...).
+- `test/swing/ExamplesCheck.java`: runs the 6 example programs and checks results.
 - `test/swing/LocalizationTest.java`: checks FR/EN/AR translations, localized error
   messages, language switching in the UI and Arabic right-to-left orientation.
 - `test/swing/GuiSmokeTest.java`: UI test (Run / Step / New buttons, simulator states,
   Menu construction).
 
-Current result: `Tests OK: 70  Echecs: 0`, `Examples OK: 5/5`, `Localization OK (FR/EN/AR)`,
+Current result: `Tests OK: 107  Echecs: 0`, `Examples OK: 6/6`, `Localization OK (FR/EN/AR)`,
 `GUI smoke test OK`.
 
 ## Rebuild
@@ -200,7 +211,7 @@ build.bat
 MOTO6809-rebuilt/
   MOTO6809-rebuilt.jar     compiled application
   dist/
-    MOTO6809-1.0.0.exe     Windows installer (single file)
+    MOTO6809-1.0.1.exe     Windows installer (single file)
     MOTO6809/MOTO6809.exe  portable .exe application folder
   runtime/                 bundled minimal Java 21 runtime (46 MB)
   run.bat, build.bat, test.bat
@@ -208,13 +219,9 @@ MOTO6809-rebuilt/
                            Editeur.java, ArchitecteInterne.java, Programme.java,
                            RAM.java, ROM.java
   test/swing/              automated tests
-  examples/                5 example programs
+  examples/                6 example programs
   docs/                    original PDF reports
   resources/               original images
   README.md, README.ar.md  English / Arabic documentation
   LICENSE-NOTICE.md        license findings + attribution
 ```
-
-## Thank you
-
-Thank you to the original team — Bilal Zineddine ([@BilalZineddine](https://github.com/BilalZineddine)), Riadi Yahia ([@RDYAHYA](https://github.com/RDYAHYA)), Achraf Sehlaoui ([@SEHLAOUI-ACHRAF](https://github.com/SEHLAOUI-ACHRAF)), Nizar Senbati ([@NizarSenbati](https://github.com/NizarSenbati)), and Yasmine Hamdani ([@yasminehamdani1](https://github.com/yasminehamdani1)) — for your time and for your permission to publish this rebuilt version. You are credited in [CONTRIBUTORS.md](CONTRIBUTORS.md), and as promised this project is released under the MIT License (see [LICENSE](LICENSE)), with the permission details in [LICENSE-NOTICE.md](LICENSE-NOTICE.md).

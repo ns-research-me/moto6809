@@ -86,15 +86,17 @@ public class Simulator {
     private static final int OP_BRA = 23, OP_JMP = 24, OP_SWI = 25, OP_NOP = 26;
     private static final int OP_END = 27, OP_ORG = 28, OP_ANDCC = 29, OP_ORCC = 30;
     private static final int OP_SEX = 31, OP_JSR = 32, OP_BSR = 33, OP_RTS = 34, OP_RTI = 35, OP_LEA = 36;
+    private static final int OP_ADC = 37, OP_SBC = 38, OP_BIT = 39, OP_EOR = 40, OP_TST = 41;
+    private static final int OP_DAA = 42, OP_CWAI = 43, OP_LSR = 44, OP_DB = 45;
 
     // Conditions de branchement
     private static final int C_BRA = 0, C_BCC = 1, C_BCS = 2, C_BEQ = 3, C_BNE = 4;
     private static final int C_BGE = 5, C_BLT = 6, C_BGT = 7, C_BLE = 8, C_BHI = 9;
     private static final int C_BLS = 10, C_BMI = 11, C_BPL = 12, C_BVC = 13, C_BVS = 14;
-    private static final int C_BSR = 15;
+    private static final int C_BSR = 15, C_BRN = 16;
 
     private static final int[] BRANCH_OPCODES = {
-            0x20, 0x24, 0x25, 0x27, 0x26, 0x2C, 0x2D, 0x2E, 0x2F, 0x22, 0x23, 0x2B, 0x2A, 0x28, 0x29, 0x8D
+            0x20, 0x24, 0x25, 0x27, 0x26, 0x2C, 0x2D, 0x2E, 0x2F, 0x22, 0x23, 0x2B, 0x2A, 0x28, 0x29, 0x8D, 0x21
     };
 
     private static final Map<String, Integer> BRANCH_NAMES = new HashMap<>();
@@ -115,6 +117,9 @@ public class Simulator {
         BRANCH_NAMES.put("BVC", C_BVC);
         BRANCH_NAMES.put("BVS", C_BVS);
         BRANCH_NAMES.put("BSR", C_BSR);
+        BRANCH_NAMES.put("BHS", C_BCC); // alias de BCC (superieur ou egal non signe)
+        BRANCH_NAMES.put("BLO", C_BCS); // alias de BCS (inferieur non signe)
+        BRANCH_NAMES.put("BRN", C_BRN); // branchement jamais pris
     }
 
     /**
@@ -156,6 +161,14 @@ public class Simulator {
         put("ANDB", new int[]{0xC4}, new int[]{0xD4}, new int[]{0xF4}, new int[]{0xE4});
         put("ORA", new int[]{0x8A}, new int[]{0x9A}, new int[]{0xBA}, new int[]{0xAA});
         put("ORB", new int[]{0xCA}, new int[]{0xDA}, new int[]{0xFA}, new int[]{0xEA});
+        put("ADCA", new int[]{0x89}, new int[]{0x99}, new int[]{0xB9}, new int[]{0xA9});
+        put("ADCB", new int[]{0xC9}, new int[]{0xD9}, new int[]{0xF9}, new int[]{0xE9});
+        put("SBCA", new int[]{0x82}, new int[]{0x92}, new int[]{0xB2}, new int[]{0xA2});
+        put("SBCB", new int[]{0xC2}, new int[]{0xD2}, new int[]{0xF2}, new int[]{0xE2});
+        put("BITA", new int[]{0x85}, new int[]{0x95}, new int[]{0xB5}, new int[]{0xA5});
+        put("BITB", new int[]{0xC5}, new int[]{0xD5}, new int[]{0xF5}, new int[]{0xE5});
+        put("EORA", new int[]{0x88}, new int[]{0x98}, new int[]{0xB8}, new int[]{0xA8});
+        put("EORB", new int[]{0xC8}, new int[]{0xD8}, new int[]{0xF8}, new int[]{0xE8});
 
         put("JMP", new int[]{}, new int[]{0x0E}, new int[]{0x7E}, new int[]{0x6E});
         put("JSR", new int[]{}, new int[]{0x9D}, new int[]{0xBD}, new int[]{0xAD});
@@ -178,9 +191,10 @@ public class Simulator {
         rmw("ASL", 0x08, 0x78, 0x68, 0x48, 0x58);
         rmw("LSL", 0x08, 0x78, 0x68, 0x48, 0x58);
         rmw("ASR", 0x07, 0x77, 0x67, 0x47, 0x57);
-        rmw("LSR", 0x07, 0x77, 0x67, 0x47, 0x57);
+        rmw("LSR", 0x04, 0x74, 0x64, 0x44, 0x54);
         rmw("ROL", 0x09, 0x79, 0x69, 0x49, 0x59);
         rmw("ROR", 0x06, 0x76, 0x66, 0x46, 0x56);
+        rmw("TST", 0x0D, 0x7D, 0x6D, 0x4D, 0x5D);
     }
 
     private static void rmw(String name, int dir, int ext, int idx, int a, int b) {
@@ -217,6 +231,7 @@ public class Simulator {
         int targetLine = -1;
         char tfrSrc, tfrDst;
         int pushMask;
+        int[] dataBytes;
         int romAddr = -1;
         int length = 0;
         int orgTarget = -1;
@@ -226,6 +241,8 @@ public class Simulator {
             Pattern.compile("^([A-Za-z_.][A-Za-z0-9_.]*)\\s*:(.*)$");
     private static final Pattern IDENT_PATTERN =
             Pattern.compile("[A-Za-z_.][A-Za-z0-9_.]*");
+    private static final Pattern EQU_PATTERN =
+            Pattern.compile("(?i)^([A-Za-z_.][A-Za-z0-9_.]*)\\s*:?\\s+EQU\\s+(.+)$");
 
     // ==================================================================
     // API publique
@@ -334,6 +351,7 @@ public class Simulator {
         String[] rawLines = source == null ? new String[0] : source.split("\r?\n", -1);
         Line[] parsed = new Line[rawLines.length];
         Map<String, Integer> labelLines = new HashMap<>();
+        List<Object[]> equDefs = new ArrayList<>();
 
         for (int i = 0; i < rawLines.length; i++) {
             Line ln = new Line();
@@ -341,6 +359,19 @@ public class Simulator {
             parsed[i] = ln;
             String text = stripComment(rawLines[i]).trim();
             if (text.isEmpty()) {
+                continue;
+            }
+            Matcher em = EQU_PATTERN.matcher(text);
+            if (em.matches()) {
+                String name = em.group(1).toUpperCase(Locale.ROOT);
+                for (Object[] d : equDefs) {
+                    if (name.equals(d[0])) {
+                        throw new SimException(ln.no, L.t("sim.dupLabel", name));
+                    }
+                }
+                equDefs.add(new Object[]{name, em.group(2).trim(), ln.no});
+                ln.hasLabel = true;
+                ln.text = text;
                 continue;
             }
             Matcher m = LABEL_PATTERN.matcher(text);
@@ -360,6 +391,39 @@ public class Simulator {
         }
         lines = parsed;
 
+        // ----- Resolution des constantes EQU (pseudo-instruction) -----
+        Map<String, Integer> equ = new HashMap<>();
+        boolean progress = true;
+        while (progress && equ.size() < equDefs.size()) {
+            progress = false;
+            for (Object[] d : equDefs) {
+                String name = (String) d[0];
+                if (equ.containsKey(name)) {
+                    continue;
+                }
+                String expr = (String) d[1];
+                Integer val = null;
+                try {
+                    val = parseNumber(expr);
+                } catch (NumberFormatException e) {
+                    String up = expr.toUpperCase(Locale.ROOT);
+                    if (equ.containsKey(up)) {
+                        val = equ.get(up);
+                    }
+                }
+                if (val != null) {
+                    equ.put(name, val);
+                    progress = true;
+                }
+            }
+        }
+        for (Object[] d : equDefs) {
+            if (!equ.containsKey(d[0])) {
+                throw new SimException((Integer) d[2], L.t("sim.unknownLabel", (String) d[1]));
+            }
+        }
+        labels.putAll(equ);
+
         // ----- Passe 1 : adresses des etiquettes et des instructions -----
         int addr = ROM_BASE;
         for (int i = 0; i < lines.length; i++) {
@@ -378,7 +442,9 @@ public class Simulator {
                 continue;
             }
             ln.romAddr = addr;
-            addrToLine.put(addr, i);
+            if (ln.op != OP_DB) {
+                addrToLine.put(addr, i);
+            }
             ln.length = computeLength(ln);
             addr += ln.length;
             if (addr - 1 > ROM_END) {
@@ -462,8 +528,12 @@ public class Simulator {
                 case OP_CMP: execSub(ln, true); nextLine = lineIndex + 1; break;
                 case OP_AND: execLogic(ln, true); nextLine = lineIndex + 1; break;
                 case OP_OR: execLogic(ln, false); nextLine = lineIndex + 1; break;
-                case OP_CLR: case OP_INC: case OP_DEC: case OP_ASL: case OP_ASR:
-                case OP_NEG: case OP_COM: case OP_ROL: case OP_ROR:
+                case OP_ADC: execAdc(ln); nextLine = lineIndex + 1; break;
+                case OP_SBC: execSbc(ln); nextLine = lineIndex + 1; break;
+                case OP_BIT: execBit(ln); nextLine = lineIndex + 1; break;
+                case OP_EOR: execEor(ln); nextLine = lineIndex + 1; break;
+                case OP_CLR: case OP_INC: case OP_DEC: case OP_ASL: case OP_ASR: case OP_LSR:
+                case OP_NEG: case OP_COM: case OP_ROL: case OP_ROR: case OP_TST:
                     execRmw(ln); nextLine = lineIndex + 1; break;
                 case OP_MUL: execMul(); nextLine = lineIndex + 1; break;
                 case OP_ABX: x = (x + (b & 0xFF)) & 0xFFFF; nextLine = lineIndex + 1; break;
@@ -543,6 +613,15 @@ public class Simulator {
                     fV = false;
                     nextLine = lineIndex + 1;
                     break;
+                case OP_DAA:
+                    execDaa();
+                    nextLine = lineIndex + 1;
+                    break;
+                case OP_CWAI:
+                    setCC(getCC() & (ln.operand.imm & 0xFF));
+                    pc = ln.romAddr;
+                    status = Status.ENDED;
+                    return false;
                 case OP_LEA: {
                     int ea = effectiveAddress(ln.operand);
                     setRegValue(ln.reg, ea);
@@ -629,8 +708,24 @@ public class Simulator {
             case "RTS": ln.op = OP_RTS; requireNoOperand(ln, operand); return;
             case "RTI": ln.op = OP_RTI; requireNoOperand(ln, operand); return;
             case "SEX": ln.op = OP_SEX; requireNoOperand(ln, operand); return;
+            case "DAA": ln.op = OP_DAA; requireNoOperand(ln, operand); return;
             case "END": ln.op = OP_END; return;
             default: break;
+        }
+
+        if (mnem.equals("DB")) {
+            ln.op = OP_DB;
+            ln.dataBytes = parseDataBytes(ln, operand);
+            return;
+        }
+
+        if (mnem.equals("CWAI")) {
+            ln.op = OP_CWAI;
+            Operand o = parseOperand(ln, operand, true);
+            if (o.kind != Operand.IMM) throw new SimException(ln.no, L.t("sim.imm8"));
+            if (o.symbol == null && o.imm > 0xFF) throw new SimException(ln.no, L.t("sim.imm8"));
+            ln.operand = o;
+            return;
         }
 
         if (mnem.equals("ORG")) {
@@ -771,6 +866,24 @@ public class Simulator {
             validateImmediate(ln);
             return;
         }
+        if ((mnem.startsWith("ADC") || mnem.startsWith("SBC")) && mnem.length() == 4) {
+            char r = mnem.charAt(3);
+            requireReg(ln, r, "AB");
+            ln.op = mnem.startsWith("ADC") ? OP_ADC : OP_SBC;
+            ln.reg = String.valueOf(r);
+            ln.operand = parseOperand(ln, operand, true);
+            validateImmediate(ln);
+            return;
+        }
+        if ((mnem.startsWith("BIT") || mnem.startsWith("EOR")) && mnem.length() == 4) {
+            char r = mnem.charAt(3);
+            requireReg(ln, r, "AB");
+            ln.op = mnem.startsWith("BIT") ? OP_BIT : OP_EOR;
+            ln.reg = String.valueOf(r);
+            ln.operand = parseOperand(ln, operand, true);
+            validateImmediate(ln);
+            return;
+        }
 
         // --- Instructions unaire (CLR/INC/DEC/ASL/ASR/NEG/COM/ROL/ROR + A/B) ---
         String base = null;
@@ -810,7 +923,9 @@ public class Simulator {
             case "INC": return OP_INC;
             case "DEC": return OP_DEC;
             case "ASL": case "LSL": return OP_ASL;
-            case "ASR": case "LSR": return OP_ASR;
+            case "ASR": return OP_ASR;
+            case "LSR": return OP_LSR;
+            case "TST": return OP_TST;
             case "NEG": return OP_NEG;
             case "COM": return OP_COM;
             case "ROL": return OP_ROL;
@@ -895,6 +1010,83 @@ public class Simulator {
         return neg ? -v : v;
     }
 
+    /** Analyse la liste de valeurs de la pseudo-instruction DB (octets, caracteres ou chaines). */
+    private static int[] parseDataBytes(Line ln, String operand) throws SimException {
+        if (operand == null || operand.trim().isEmpty()) {
+            throw new SimException(ln.no, L.t("sim.missingOperand"));
+        }
+        List<Integer> vals = new ArrayList<>();
+        String s = operand.trim();
+        int i = 0;
+        while (i < s.length()) {
+            while (i < s.length() && (s.charAt(i) == ',' || Character.isWhitespace(s.charAt(i)))) {
+                i++;
+            }
+            if (i >= s.length()) {
+                break;
+            }
+            char c = s.charAt(i);
+            if (c == '"' || c == '\'') {
+                char quote = c;
+                i++;
+                StringBuilder sb = new StringBuilder();
+                while (i < s.length() && s.charAt(i) != quote) {
+                    if (s.charAt(i) == '\\' && i + 1 < s.length()) {
+                        i++;
+                        char e = s.charAt(i);
+                        switch (e) {
+                            case 'n': sb.append('\n'); break;
+                            case 'r': sb.append('\r'); break;
+                            case 't': sb.append('\t'); break;
+                            case '0': sb.append('\0'); break;
+                            default: sb.append(e);
+                        }
+                    } else {
+                        sb.append(s.charAt(i));
+                    }
+                    i++;
+                }
+                if (i >= s.length() || s.charAt(i) != quote) {
+                    throw new SimException(ln.no, L.t("sim.badOperand", s));
+                }
+                i++;
+                for (int k = 0; k < sb.length(); k++) {
+                    vals.add((int) sb.charAt(k) & 0xFF);
+                }
+            } else {
+                int start = i;
+                while (i < s.length() && s.charAt(i) != ',' && !Character.isWhitespace(s.charAt(i))) {
+                    i++;
+                }
+                String tok = s.substring(start, i);
+                int v;
+                try {
+                    v = parseNumber(tok);
+                } catch (NumberFormatException e) {
+                    throw new SimException(ln.no, L.t("sim.badOperand", tok));
+                }
+                if (v < -128 || v > 255) {
+                    throw new SimException(ln.no, L.t("sim.badOperand", tok));
+                }
+                vals.add(v & 0xFF);
+            }
+            while (i < s.length() && Character.isWhitespace(s.charAt(i))) {
+                i++;
+            }
+            if (i < s.length() && s.charAt(i) != ',') {
+                throw new SimException(ln.no, L.t("sim.badOperand", s));
+            }
+        }
+        if (vals.isEmpty()) {
+            throw new SimException(ln.no, L.t("sim.missingOperand"));
+        }
+        int[] out = new int[vals.size()];
+        for (int k = 0; k < out.length; k++) {
+            out[k] = vals.get(k);
+        }
+        return out;
+    }
+
     private static Operand parseOperand(Line ln, String raw, boolean allowImm) throws SimException {
         if (raw == null) {
             throw new SimException(ln.no, L.t("sim.missingOperand"));
@@ -909,9 +1101,15 @@ public class Simulator {
             if (!allowImm) {
                 throw new SimException(ln.no, L.t("sim.immNotAllowed"));
             }
+            String inner = s.substring(1).trim();
+            if (IDENT_PATTERN.matcher(inner).matches()) {
+                o.kind = Operand.IMM;
+                o.symbol = inner.toUpperCase(Locale.ROOT);
+                return o;
+            }
             int v;
             try {
-                v = parseNumber(s.substring(1));
+                v = parseNumber(inner);
             } catch (NumberFormatException e) {
                 throw new SimException(ln.no, L.t("sim.badImm", s));
             }
@@ -1041,7 +1239,7 @@ public class Simulator {
     }
 
     private static void validateImmediate(Line ln) throws SimException {
-        if (ln.operand != null && ln.operand.kind == Operand.IMM) {
+        if (ln.operand != null && ln.operand.kind == Operand.IMM && ln.operand.symbol == null) {
             int max = isWordReg(ln.reg) ? 0xFFFF : 0xFF;
             if (ln.operand.imm > max) {
                 throw new SimException(ln.no, L.t("sim.immTooBig", ln.text, ln.operand.imm, max));
@@ -1082,6 +1280,10 @@ public class Simulator {
             case OP_CMP: return findOps("CMP" + ln.reg);
             case OP_AND: return findOps("AND" + ln.reg);
             case OP_OR: return findOps("OR" + ln.reg);
+            case OP_ADC: return findOps("ADC" + ln.reg);
+            case OP_SBC: return findOps("SBC" + ln.reg);
+            case OP_BIT: return findOps("BIT" + ln.reg);
+            case OP_EOR: return findOps("EOR" + ln.reg);
             case OP_JMP: return findOps("JMP");
             case OP_JSR: return findOps("JSR");
             case OP_LEA: return new int[]{0x30};
@@ -1110,6 +1312,10 @@ public class Simulator {
             case OP_CMP: return "CMP" + ln.reg;
             case OP_AND: return "AND" + ln.reg;
             case OP_OR: return "OR" + ln.reg;
+            case OP_ADC: return "ADC" + ln.reg;
+            case OP_SBC: return "SBC" + ln.reg;
+            case OP_BIT: return "BIT" + ln.reg;
+            case OP_EOR: return "EOR" + ln.reg;
             case OP_JMP: return "JMP";
             case OP_JSR: return "JSR";
             case OP_LEA: return "LEA";
@@ -1120,7 +1326,8 @@ public class Simulator {
     private static int computeLength(Line ln) throws SimException {
         switch (ln.op) {
             case OP_LD: case OP_ST: case OP_ADD: case OP_SUB: case OP_CMP:
-            case OP_AND: case OP_OR: case OP_JMP: case OP_JSR: {
+            case OP_AND: case OP_OR: case OP_ADC: case OP_SBC: case OP_BIT: case OP_EOR:
+            case OP_JMP: case OP_JSR: {
                 Operand o = ln.operand;
                 boolean word = isWordReg(ln.reg);
                 switch (o.kind) {
@@ -1133,7 +1340,7 @@ public class Simulator {
                 }
             }
             case OP_CLR: case OP_INC: case OP_DEC: case OP_ASL: case OP_ASR:
-            case OP_NEG: case OP_COM: case OP_ROL: case OP_ROR: {
+            case OP_NEG: case OP_COM: case OP_ROL: case OP_ROR: case OP_TST: case OP_LSR: {
                 if (!ln.reg.isEmpty()) {
                     return 1;
                 }
@@ -1148,28 +1355,54 @@ public class Simulator {
             }
             case OP_TFR: case OP_EXG: case OP_PSH: case OP_PUL: case OP_BRA: case OP_BSR:
                 return 2;
-            case OP_ANDCC: case OP_ORCC: return 2;
+            case OP_ANDCC: case OP_ORCC: case OP_CWAI: return 2;
             case OP_LEA:
                 return 1 + encodeIndexed(ln.operand).length;
+            case OP_DB:
+                return ln.dataBytes.length;
             case OP_MUL: case OP_ABX: case OP_SWI: case OP_NOP: case OP_END:
-            case OP_SEX: case OP_RTS: case OP_RTI:
+            case OP_SEX: case OP_RTS: case OP_RTI: case OP_DAA:
                 return 1;
             default:
                 throw new SimException(ln.no, L.t("sim.notImplemented"));
         }
     }
 
+    private void resolveImmediate(Line ln) throws SimException {
+        Operand o = ln.operand;
+        if (o == null || o.kind != Operand.IMM || o.symbol == null) {
+            return;
+        }
+        Integer v = labels.get(o.symbol);
+        if (v == null) {
+            throw new SimException(ln.no, L.t("sim.unknownLabel", o.symbol));
+        }
+        int max;
+        if (ln.op == OP_CWAI || ln.op == OP_ANDCC || ln.op == OP_ORCC) {
+            max = 0xFF;
+        } else {
+            max = isWordReg(ln.reg) ? 0xFFFF : 0xFF;
+        }
+        if (v < 0 || v > max) {
+            throw new SimException(ln.no, L.t("sim.immTooBig", ln.text, v, max));
+        }
+        o.imm = v;
+        o.symbol = null;
+    }
+
     private byte[] encodeStatement(Line ln) throws SimException {
+        resolveImmediate(ln);
         switch (ln.op) {
             case OP_LD: case OP_ST: case OP_ADD: case OP_SUB: case OP_CMP:
-            case OP_AND: case OP_OR: case OP_JMP: case OP_JSR:
+            case OP_AND: case OP_OR: case OP_ADC: case OP_SBC: case OP_BIT: case OP_EOR:
+            case OP_JMP: case OP_JSR:
                 return encodeMemory(ln);
             case OP_CLR: case OP_INC: case OP_DEC: case OP_ASL: case OP_ASR:
-            case OP_NEG: case OP_COM: case OP_ROL: case OP_ROR: {
+            case OP_NEG: case OP_COM: case OP_ROL: case OP_ROR: case OP_TST: case OP_LSR: {
                 String name = ln.text.split("\\s+")[0].toUpperCase(Locale.ROOT);
                 String base = name.endsWith("A") || name.endsWith("B") ? name.substring(0, name.length() - 1) : name;
                 if (name.equals("LSL")) base = "ASL";
-                if (name.equals("LSR")) base = "ASR";
+                if (name.equals("LSLA") || name.equals("LSLB")) base = "ASL";
                 if (!ln.reg.isEmpty()) {
                     int idx = ln.reg.equals("A") ? 0 : 1;
                     return bytes(RMW_REG.get(base)[idx][0]);
@@ -1195,9 +1428,15 @@ public class Simulator {
             }
             case OP_ANDCC: return bytes(0x1C, ln.operand.imm);
             case OP_ORCC: return bytes(0x1A, ln.operand.imm);
+            case OP_CWAI: return bytes(0x3C, ln.operand.imm);
             case OP_LEA: {
                 int base = ln.reg.equals("X") ? 0x30 : ln.reg.equals("Y") ? 0x31 : ln.reg.equals("S") ? 0x32 : 0x33;
                 return concat(bytes(base), encodeIndexed(ln.operand));
+            }
+            case OP_DB: {
+                byte[] out = new byte[ln.dataBytes.length];
+                for (int i = 0; i < out.length; i++) out[i] = (byte) ln.dataBytes[i];
+                return out;
             }
             case OP_MUL: return bytes(0x3D);
             case OP_ABX: return bytes(0x3A);
@@ -1205,6 +1444,7 @@ public class Simulator {
             case OP_NOP: return bytes(0x12);
             case OP_END: return bytes(0x3F);
             case OP_SEX: return bytes(0x1D);
+            case OP_DAA: return bytes(0x19);
             case OP_RTS: return bytes(0x39);
             case OP_RTI: return bytes(0x3B);
             default:
@@ -1234,6 +1474,8 @@ public class Simulator {
             case OP_DEC: return "DEC";
             case OP_ASL: return "ASL";
             case OP_ASR: return "ASR";
+            case OP_LSR: return "LSR";
+            case OP_TST: return "TST";
             case OP_NEG: return "NEG";
             case OP_COM: return "COM";
             case OP_ROL: return "ROL";
@@ -1388,7 +1630,7 @@ public class Simulator {
 
     private void normalize() {
         while (curLine < lines.length
-                && (lines[curLine].op == OP_NONE || lines[curLine].op == OP_ORG)) {
+                && (lines[curLine].op == OP_NONE || lines[curLine].op == OP_ORG || lines[curLine].op == OP_DB)) {
             curLine++;
         }
     }
@@ -1561,6 +1803,70 @@ public class Simulator {
         fV = false;
     }
 
+    private void execAdc(Line ln) throws SimException {
+        int regVal = getRegValue(ln.reg) & 0xFF;
+        int v = readOperand(ln.operand, false) & 0xFF;
+        int carryIn = fC ? 1 : 0;
+        int sum = regVal + v + carryIn;
+        int r = sum & 0xFF;
+        fC = sum > 0xFF;
+        fH = ((regVal & 0x0F) + (v & 0x0F) + carryIn) > 0x0F;
+        fV = (((~(regVal ^ v)) & (regVal ^ r)) & 0x80) != 0;
+        nz8(r);
+        setRegValue(ln.reg, r);
+    }
+
+    private void execSbc(Line ln) throws SimException {
+        int regVal = getRegValue(ln.reg) & 0xFF;
+        int v = readOperand(ln.operand, false) & 0xFF;
+        int carryIn = fC ? 1 : 0;
+        int diff = regVal - v - carryIn;
+        int r = diff & 0xFF;
+        fC = diff < 0;
+        fV = (((regVal ^ v) & (regVal ^ r)) & 0x80) != 0;
+        nz8(r);
+        setRegValue(ln.reg, r);
+    }
+
+    private void execBit(Line ln) throws SimException {
+        int regVal = getRegValue(ln.reg) & 0xFF;
+        int v = readOperand(ln.operand, false) & 0xFF;
+        nz8(regVal & v);
+        fV = false;
+    }
+
+    private void execEor(Line ln) throws SimException {
+        int regVal = getRegValue(ln.reg) & 0xFF;
+        int v = readOperand(ln.operand, false) & 0xFF;
+        int r = regVal ^ v;
+        setRegValue(ln.reg, r);
+        nz8(r);
+        fV = false;
+    }
+
+    /** DAA : ajustement decimal de l'accumulateur A (apres une addition BCD). */
+    private void execDaa() {
+        int corr = 0;
+        int hi = a & 0xF0;
+        int lo = a & 0x0F;
+        if (lo > 0x09 || fH) {
+            corr |= 0x06;
+        }
+        if (hi > 0x80 && lo > 0x09) {
+            corr |= 0x60;
+        }
+        if (hi > 0x90 || fC) {
+            corr |= 0x60;
+        }
+        int r = a + corr;
+        int newCarry = (r & 0x100) != 0 ? 1 : 0;
+        int carryFlag = (fC || (hi > 0x90) || (hi > 0x80 && lo > 0x09)) ? 1 : 0;
+        a = r & 0xFF;
+        fC = newCarry != 0 || carryFlag != 0;
+        nz8(a);
+        fV = false;
+    }
+
     private void execRmw(Line ln) throws SimException {
         boolean memOp = ln.reg.isEmpty();
         int old;
@@ -1619,6 +1925,19 @@ public class Simulator {
                 fV = fN ^ fC;
                 break;
             }
+            case OP_LSR: {
+                fC = (old & 0x01) != 0;
+                result = old >>> 1;
+                nz8(result);
+                fV = fN ^ fC;
+                break;
+            }
+            case OP_TST:
+                result = old;
+                nz8(old);
+                fV = false;
+                fC = false;
+                break;
             case OP_ROL: {
                 int carryIn = fC ? 1 : 0;
                 fC = (old & 0x80) != 0;
@@ -1793,6 +2112,7 @@ public class Simulator {
             case C_BPL: return !fN;
             case C_BVC: return !fV;
             case C_BVS: return fV;
+            case C_BRN: return false;
             default: return false;
         }
     }

@@ -41,7 +41,13 @@ Editeur, ArchitecteInterne, Programme, RAM, ROM) a ete conservee avec le meme ro
 - `run.bat` : lance l'application
 - `build.bat` / `test.bat` : recompiler / relancer les tests (necessite un JDK 17+)
 - `src/swing/` : code source reconstruit
-- `test/swing/` : tests automatiques (70 verifications coeur + test GUI)
+- `test/swing/` : tests automatiques (107 verifications coeur + test GUI)
 - `examples/` : programmes assembleur 6809 d'exemple
 - `docs/` : rapports PDF d'origine
 - `resources/` : images d'origine (UPanle.png, Block.PNG, microPr.png)
+
+## 4. Permission update (2026-12-18)
+
+Permission to publish this rebuilt version under MIT was granted in December 2026 by
+Yasmine Hamdani, Nizar Senbati, Achraf Sehlaoui, and Riadi Yahia. All five original
+authors are credited in README.md, CONTRIBUTORS.md, and LICENSE.
