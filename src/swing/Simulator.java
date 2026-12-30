@@ -1166,8 +1166,11 @@ public class Simulator {
             } catch (NumberFormatException e) {
                 throw new SimException(ln.no, L.t("sim.badOperand", s));
             }
+            if (v < 0 || v > 0xFFFF) {
+                throw new SimException(ln.no, L.t("sim.addrTooBig", s));
+            }
             o.kind = Operand.EXT;
-            o.value = v & 0xFFFF;
+            o.value = v;
             return o;
         }
 
@@ -1226,7 +1229,11 @@ public class Simulator {
             o.idxAcc = 'D';
         } else {
             try {
-                o.idxOffset = parseNumber(left);
+                int off = parseNumber(left);
+                if (off < -32768 || off > 0xFFFF) {
+                    throw new SimException(ln.no, L.t("sim.badIndexOffset", raw));
+                }
+                o.idxOffset = off;
             } catch (NumberFormatException e) {
                 throw new SimException(ln.no, L.t("sim.badIndexOffset", raw));
             }
@@ -1622,6 +1629,7 @@ public class Simulator {
         pc = ROM_BASE;
         fE = fF = fH = fI = fN = fV = fC = false;
         fZ = true;
+        callStack.clear();
         Arrays.fill(mem, (byte) 0);
         for (int i = ROM_BASE; i <= ROM_END; i++) {
             mem[i] = (byte) 0xFF;

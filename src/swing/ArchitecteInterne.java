@@ -68,7 +68,9 @@ public class ArchitecteInterne extends JFrame {
 
         JLabel background = new JLabel();
         URL url = ArchitecteInterne.class.getResource("/UPanle.png");
-        background.setIcon(url != null ? new ImageIcon(url) : new ImageIcon("UPanle.png"));
+        if (url != null) {
+            background.setIcon(new ImageIcon(url));
+        }
         background.setBounds(2, 2, 210, 380);
         contentPane.add(background);
         applyLanguage();
